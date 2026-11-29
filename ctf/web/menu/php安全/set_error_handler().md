@@ -56,7 +56,7 @@ echo $a;   // 12（此时 $a 已是字符串 "12"）
 
 ## 例题 [Dest0g3 520迎新赛]EasyPHP
 
-![2026-11-21](https://cdn.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_11_21.png)
+![2026-11-21](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_11_21.png)
 
 观察源码就知道正常情况下过不了if的，所以只能利用 `set_error_handler()`中的方法，打印出flag。
 

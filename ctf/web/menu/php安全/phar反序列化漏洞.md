@@ -16,7 +16,7 @@ Phar文件一共有四个部分
 
 举个例子
 
-![2026_11_29_1.png](https://github.com/Min-2233/min-2233-imag/blob/main/2026_11_29_1.png)
+![2026_11_29_1.png](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_11_29_1.png)
 
 ### 1. stub
 
@@ -91,7 +91,7 @@ $g->path = __DIR__ . '/pwned.php';  //这里就是payload，根据题目调整
 $p->setMetadata($g);
 ?>
 ```
-图
+![2026_11_29_2.png](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_11_29_2.png)
 
 ## phar 反序列化的触发要素
 

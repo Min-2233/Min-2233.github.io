@@ -91,6 +91,8 @@ $g->path = __DIR__ . '/pwned.php';  //这里就是payload，根据题目调整
 $p->setMetadata($g);
 ?>
 ```
+
+
 ![2026_11_29_2.png](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_11_29_2.png)
 
 ## phar 反序列化的触发要素

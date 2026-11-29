@@ -1,6 +1,6 @@
 ---
-title: php反序列化字符串逃逸
-date: 2026-11-20
+title: Phar反序列化漏洞
+date: 2026-11-29
 ---
 # Phar反序列化
 

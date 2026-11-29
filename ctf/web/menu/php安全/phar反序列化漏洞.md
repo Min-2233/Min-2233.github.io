@@ -16,7 +16,7 @@ Phar文件一共有四个部分
 
 举个例子
 
-【xxd的图】
+![2026_11_29_1.png](https://github.com/Min-2233/min-2233-imag/blob/main/2026_11_29_1.png)
 
 ### 1. stub
 

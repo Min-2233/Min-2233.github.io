@@ -1,8 +1,8 @@
 ---
-title: SSTI
+title: python ssti
 date: 2026-11-23
 ---
-# SSTI
+# python ssti
 
 创建时间：2026-11-23
 

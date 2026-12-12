@@ -34,7 +34,7 @@ WebSocket 连接通常通过客户端 JavaScript 创建，具体如下：
 var ws = new WebSocket("wss://normal-website.com/chat");
 ​```
 
-### 握手过程
+### 握手的过程
 
 为了建立连接，浏览器和服务器会通过 HTTP 进行 WebSocket 握手。浏览器会发出如下 WebSocket 握手请求：
 

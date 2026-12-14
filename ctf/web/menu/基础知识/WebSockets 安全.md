@@ -64,6 +64,7 @@ Sec-WebSocket-Accept: 0FFP+2nmNIf/h+4BP36k9uzrYGk=
 
 ### 例1：操控WebSocket
 将聊天时发送的ws抓包，然后修改其中内容，导致对方收到xss payload
+
 ![2026_12_14_1.png](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_14_1.png)
 
 

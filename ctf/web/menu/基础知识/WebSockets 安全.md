@@ -58,3 +58,37 @@ Sec-WebSocket-Accept: 0FFP+2nmNIf/h+4BP36k9uzrYGk=
 ​```
 
 此时，网络连接保持开放状态，可用于双向发送 WebSocket 消息。
+
+## WebSockets 漏洞
+
+
+### 例1：操控WebSocket
+将聊天时发送的ws抓包，然后修改其中内容，导致对方收到xss payload
+![例1](2026_12_14_1.png)
+
+
+
+### 执行跨站点 WebSocket 劫持攻击
+由于跨站点 WebSocket 劫持攻击本质上是 WebSocket 握手中的 CSRF 漏洞，执行攻击的第一步是审查应用程序执行的 WebSocket 握手，并判断这些握手是否受到 CSRF 保护。
+就 CSRF 攻击的常规条件而言，你通常需要找到一条握手消息，该消息完全依赖 HTTP cookie 进行会话处理，并且在请求参数中不使用任何令牌或其他不可预测的值。
+例如，以下 WebSocket 握手请求很可能受到 CSRF 攻击，因为唯一的会话令牌通过 cookie 传输：
+```http
+GET /chat HTTP/1.1
+Host: normal-website.com
+Sec-WebSocket-Version: 13
+Sec-WebSocket-Key: wDqumtseNBJdhkihL6PW7w==
+Connection: keep-alive, Upgrade
+Cookie: session=KOsEJNuflw4Rd9BDNrVmvwBF9rEijeE2
+Upgrade: websocket
+```
+### 例2：跨站点 WebSocket 劫持
+该题是没有做csrf防御，导致受害者的浏览器可以发起对目标网页WebSocket连接，用户点击攻击者 exploit server 上的页面 URL，然后触发其中payload，建立连接，利用READY获取所有聊天内容。获得用户账号密码
+![例2](2026_12_14_2.png)
+![例3](2026_12_14_3.png)
+![例4](2026_12_14_4.png)
+## 如何保护 WebSocket 连接
+为尽量减少 WebSockets 出现的安全漏洞风险，请遵循以下指南：
+- 使用协议（基于 TLS 的 WebSockets）。wss://
+- 硬编码 WebSockets 端点的 URL，当然不要在这个 URL 里包含用户可控的数据。
+- 保护 WebSocket 握手消息免受 CSRF 侵害，以避免跨站点 WebSocket 劫持漏洞。
+- 将通过 WebSocket 接收的数据双向视为不可信。在服务器端和客户端端安全处理数据，以防止基于输入的漏洞，如 SQL 注入和跨站脚本。

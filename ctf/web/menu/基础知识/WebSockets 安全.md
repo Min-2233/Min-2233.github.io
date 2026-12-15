@@ -1,6 +1,6 @@
 ---
 title: WebSocket 安全
-date: 2026-12-10
+date: 2026_12_10
 ---
 # WebSockets 安全
 

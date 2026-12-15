@@ -1,8 +1,8 @@
 ---
-title: WebSocket安全
+title: WebSocket 安全
 date: 2026-12-10
 ---
-# WebSockets安全
+# WebSockets 安全
 
 ## 为什么需要 WebSockets
 

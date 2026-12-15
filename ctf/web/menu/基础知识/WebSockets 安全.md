@@ -85,7 +85,7 @@ Upgrade: websocket
 ### 例2：跨站点 WebSocket 劫持
 该题是没有做csrf防御，导致受害者的浏览器可以发起对目标网页WebSocket连接，用户点击攻击者 exploit server 上的页面 URL，然后触发其中payload，建立连接，利用READY获取所有聊天内容。获得用户账号密码
 
-![2026_11_29_1.png](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_14_2.png)
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_14_2.png)
 
 ```js
 <script>
@@ -100,9 +100,9 @@ Upgrade: websocket
 </script>
 ```
 
-![2026_11_29_1.png](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_14_3.png)
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_14_3.png)
 
-![2026_11_29_1.png](https://fastly.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_14_4.png)
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_14_4.png)
 
 ## 如何保护 WebSocket 连接
 为尽量减少 WebSockets 出现的安全漏洞风险，请遵循以下指南：

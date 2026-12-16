@@ -1,3 +1,7 @@
+---
+title: data://
+date: 2026-12-15
+---
 # data://
 
 ## data://是 PHP中的流封装器

@@ -119,8 +119,8 @@ All queries combined using a UNION, INTERSECT or EXCEPT operator must have an eq
 ```
 ### 例题1：SQL 注入 UNION 攻击，确定查询返回的列数
 这题只是让我找出这个表有多少列，所以用order by 和union select NULL可以测出来
-2026_12_19_1
-2026_12_19_2
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_19_1.png)
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_19_2.png)
 ## 数据库专用语法
 在 Oracle（甲骨文） 上，每次SELECT查询都必须使用FROM该关键字并指定一个有效的表。Oracle 上有一个名为dual的内置表，可以用于这个目的。所以在 Oracle 上注入的查询需要看起来像：
 ```sql
@@ -144,7 +144,7 @@ Conversion failed when converting the varchar value 'a' to data type int.
 如果没有发生错误，且应用程序响应包含包括注入字符串值在内的额外内容，那么相关列适合用于检索字符串数据。
 ### 例题2：SQL 注入 UNION 攻击，查找包含文本的列
 该题目让我们用指定的文本测试出回显位，该指定文本叫pxu8VQ。所以用该方法一个个试就可以了' UNION SELECT 'a',NULL,NULL,NULL--
-2026_12_19_3
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_19_3.png)
 ## 使用UNION联合注入获取有数据库中的数据
 当你确定了原始查询返回的列数，并找到哪些列可以回显数据时，你就可以检索到数据库的数据了。
 假设：
@@ -158,7 +158,7 @@ Conversion failed when converting the varchar value 'a' to data type int.
 为了执行此攻击，你需要知道users有一个名为username和password的两列的表被调用。没有这些信息，你只能猜测这些表和列的名称。所有现代数据库都提供了检查数据库结构并确定其包含哪些表和列的方法。
 ### 例题3：SQL 注入 UNION 攻击，从其他表检索数据
 该题目让我们获取administrator这个账号的密码，且给我提供了列名，表名，所以我们就不用去查找了。直接查找当前表的两个列的数据即可，'union+select+username,password+from+users+--+
-2026_12_19_4
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_19_4.png)
 ## 在单一列中检索多个值
 在某些情况下，前一个示例中的查询可能只返回单一列。
 可以通过将多个值串接在一起，在该单一列中同时检索多个值。你可以包含分隔符，以便区分合并后的值。例如，在 Oracle 上，你可以提交以下输入：
@@ -175,7 +175,7 @@ carlos~montoya
 ```
 ### 例题4：SQL 注入 UNION 攻击，在单一列中检索多个值
 这题让我们在一个查询中查到两个列的值，用这个方法' UNION SELECT username || '~' || password FROM users--
-2026_12_19_5
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_19_5.png)
 ## 在 SQL 注入攻击中检查数据库
 要利用 SQL 注入漏洞，通常需要查找有关数据库的信息。这包括：
 - 数据库软件的类型和版本。
@@ -201,8 +201,8 @@ Standard Edition (64-bit) on Windows Server 2016 Standard 10.0 <X64> (Build 1439
 ```
 ### 例题5：SQL 注入攻击，在 Oracle 上查询数据库类型和版本
 该题让我们查找该数据库的版本，我们使用v$version来查找，但我们得先确认有多少列，用该方法'+UNION+SELECT+'abc','def'+FROM+dual-- 然后用'+UNION+SELECT+BANNER,+NULL+FROM+v$version--即可显示数据库版本
-2026_12_19_6
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_19_6.png)
 ### 例题6：SQL 注入攻击，在 MySQL 和 Microsoft 上查询数据库类型和版本
 原理和例题5差不多，但用'union+select+NULL,NULL+--+测出多少列，再用'union+select+@@version,version()+--+显示版本
-2026_12_19_7
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_19_7.png)
 

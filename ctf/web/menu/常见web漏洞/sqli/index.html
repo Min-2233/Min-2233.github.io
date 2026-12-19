@@ -2,7 +2,7 @@
 layout: null
 ---
 {%- assign notes = site.pages
-      | where_exp: "p", "p.path contains 'ctf/web/menu/php安全/'"
+      | where_exp: "p", "p.path contains 'ctf/web/menu/常见web漏洞/sqli/'"
       | where_exp: "p", "p.name != 'index.html'"
       | sort: "date" | reverse -%}
 <!DOCTYPE html>

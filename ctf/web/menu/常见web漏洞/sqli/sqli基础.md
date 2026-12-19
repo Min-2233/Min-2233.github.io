@@ -74,11 +74,11 @@ SELECT * FROM products
 
 即查询这个表中的所有内容。
 
-![例1 靶场截图](2026_12_16_1.png)
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_16_1.png)
 
 ## 例 2：允许绕过登录的 SQL 注入漏洞
 
 该题与上一题的逻辑一样，没有过滤，直接拼接语句，查询语句相似，所以输入账号然后闭合再用注释将密码的部分注释掉，这样就可以达到免密登录的效果。
 
-![例2 靶场截图](2026_12_16_2.png)
+![2026_11_29_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_16_2.png)
 

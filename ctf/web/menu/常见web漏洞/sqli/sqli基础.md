@@ -725,7 +725,7 @@ S3cure.cwcsgt05ikji0n1f2qlzn5118sek29.burpcollaborator.net
 
 注册一个 `1"` 账号
 
-![2026_12_23_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_23_2.png)
+![2026_12_23_1.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_23_2.png)
 
 登录之后修改密码，发现sql语句报错，并且用户名使用双引号闭合的
 

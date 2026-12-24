@@ -38,7 +38,7 @@ https://insecure-website.com/search?term=<script>/*+Bad+stuff+here...+*/</script
 如果应用程序的其他用户请求攻击者的 URL，那么攻击者提供的脚本将在受害者用户的浏览器中执行，并结合其与应用程序的会话情境。
 ### 例1：将 XSS 映射到 HTML 上下文中，且未编码
 用 `<script>alert(1)</script>` 就过了
-2026_12_23_11
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_24_1.png)
 ### 反射型 XSS 攻击的影响
 如果攻击者能控制受害者浏览器中执行的脚本，通常就足以完全控制该用户。攻击者可以：
 - 在应用中执行该用户能执行的任何操作。

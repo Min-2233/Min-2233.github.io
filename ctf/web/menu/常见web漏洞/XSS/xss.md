@@ -25,21 +25,29 @@ XSS 攻击主要有三种类型：
 ### 什么是反射型xss？
 当应用程序接收到 HTTP 请求中的数据，并以不安全的方式把这些数据包含进即时响应里，就会产生反射型跨站脚本（也称 XSS）。
 假设一个网站有一个搜索功能，它通过 URL 参数接收用户提供的搜索词：
+
 ```
 https://insecure-website.com/search?term=gift
 ```
+
 应用程序在对此 URL 的响应中回显了这个搜索词：
+
 ```html
 <p>You searched for: gift</p>
 ```
+
 假设应用程序不对数据做其他处理，攻击者就可以构造如下攻击：
+
 ```
 https://insecure-website.com/search?term=<script>/*+Bad+stuff+here...+*/</script>
 ```
+
 此 URL 会生成如下响应：
+
 ```html
 <p>You searched for: <script>/* Bad stuff here... */</script></p>
 ```
+
 如果应用程序的其他用户请求攻击者的 URL，那么攻击者提供的脚本将在受害者用户的浏览器中执行，并结合其与应用程序的会话情境。
 
 ### 例1：将 XSS 映射到 HTML 上下文中，且未编码

@@ -20,7 +20,7 @@ XSS 攻击主要有三种类型：
 - **反射型 XSS**：恶意脚本来自当前 HTTP 请求。
 - **存储型 XSS**：恶意脚本来自网站数据库。
 - **DOM 型 XSS**：漏洞存在于客户端代码而不是服务器端代码中。
-- 
+
 ## 反射型XSS
 ### 什么是反射型xss？
 当应用程序接收到 HTTP 请求中的数据，并以不安全的方式把这些数据包含进即时响应里，就会产生反射型跨站脚本（也称 XSS）。
@@ -118,7 +118,8 @@ XSS 使攻击者能够在网站上完成几乎所有合法用户能做的事情�
 （CSRF 令牌对 XSS 无效，因为 XSS 允许攻击者直接从响应中读取令牌值。）
 
 ## 例4：利用 XSS 绕过 CSRF 防御
-```js
+用以下payload，
+```html
 <script>
 var req = new XMLHttpRequest();
 req.onload = handleResponse;

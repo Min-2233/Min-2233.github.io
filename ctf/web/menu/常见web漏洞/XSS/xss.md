@@ -146,10 +146,170 @@ function handleResponse() {
 
 此外，如果应用程序在提交的数据被反映之前对其进行任何验证或其他处理，这通常会影响所需的 XSS 负载类型。
 
+
+
 ## 跨站脚本上下文
+
 测反射型 XSS 和存储型 XSS，关键是：
 
-- 找出你的输入被写进响应的哪个位置，以及它落在该位置的哪种 HTML 结构里（标签之间、属性值里、<script> 里……）。
+- 找出你的输入被写进响应的哪个位置，以及它落在该位置的哪种 HTML 结构里（标签之间、属性值里、`<script>` 里……）。
 - 看服务端对这些字符做了什么处理：是原样输出、编码转义、删改字符，还是直接拦截请求。
 - 根据前两步的判断写出能生效的 payload，发出去试，看浏览器是否真的执行
+  
+
+## 例5：HTML 上下文中的反射型 XSS，大部分标签和属性被 WAF 屏蔽
+
+该题目要求我们在受害者的浏览器中调用print()函数，所以我们需要先测试哪些标签是WAF没有拦截的
+
+我们在@url:`https://portswigger.net/web-security/cross-site-scripting/cheat-sheet中获得标签的字典，然后用bp的爆破，测试哪些标签是200的`
+
+2026_12_28_1
+
+测试结果发现 `<body>` 放行（`<xss>` 是自定义标签，黑名单不含任意自定义名也放行，但自定义标签上的onresize不会触发，本题可用的载体只有body）
+
+2026_12_28_2
+
+然后再获取事件属性的字典，测试哪些事件属性是不拦截的
+
+爆破完后发现普通属性（id、class、style等）大多也不拦截，但不执行JS；事件属性里只有onresize放行，该属性在视口（窗口或iframe）尺寸发生改变的时候会触发，body上的onresize等价于window.onresize
+
+2026_12_28_3
+
+我们可以测试一下，我们输入一下payload：
+
+```html
+<body onresize = print()>
+```
+
+2026_12_28_4
+
+然后我们手动改变窗口的大小就触发print()了
+
+2026_12_28_5
+
+那接下来就要把题目提供的漏洞利用服务器的body替换成我们的payload，payload的思路是在我们的漏洞利用服务器中用 `<iframe>` 嵌入一个url，这个url的内容是刚刚那个修改窗口大小就能触发payload的那个url。然后在 `<iframe>` 中用onload=this.style.width='100px' 自动调整这个视窗的大小来触发onresize，然后在受害者的浏览器中触发了print()了
+
+所以payload是：
+
+```html
+<iframe src='https://0adb00e604975adb808a2690009a00a9.web-security-academy.net/?search=<body+onresize+%3D+print%28%29>' onload=this.style.width='100px'>
+```
+
+然后点击发给受害者就可以了，受害者会点击我们的url，然后自动触发其中的payload
+
+2026_12_28_6
+
+我们的搜索内容被原样回显进 `<h1>` 的文本节点，且没有做 HTML 编码，所以 `<body onresize = print()>` 会被浏览器当成起始标签解析。由于页面里已经有一个 body，解析器不会新建元素，而是把这个标签上的 onresize 属性合并到已有的 body 上；body 的 onresize 等价于 window.onresize。
+
+2026_12_28_7
+
+此时处理器只是挂上，还没执行；要等文档视口大小发生变化时才会调用 print()（我们手动或者onload自动调整大小）
+
+## 例6：HTML 上下文中的反射型 XSS，除自定义标签外的所有标签都被 WAF 屏蔽
+
+该题 WAF 拦截了所有标准 HTML 标签，但没有过滤属性，我们可以使用一个自定义的标签例如 `<flag>`
+
+浏览器解析时不校验标签名，未知标签照样当作 HTML 元素解析，属性也照常处理；当属性名是规范定义的事件处理器（如 onfocus）时，浏览器会把它的值编译成事件处理函数挂到元素上，等事件发生才执行。
+
+所以我们使用onfocus，onfocus这个属性会在元素被聚焦的时候触发，所以我们用tabindex=1让这个原本不可聚焦的自定义标签变得可聚焦，用id=x给它一个标识，然后在url末尾加上#x，浏览器加载后会找到id=x的元素并聚焦它，焦点落到这个元素上，就触发我们的payload。
+
+所以我们用：
+
+```html
+<flag id=x tabindex=1 onfocus = alert(document.cookie) >
+```
+
+这时候我们访问url：
+
+```text
+https://0a390059042c14d0803d6cbd002a0032.web-security-academy.net/?search=%3Cflag+id%3Dx+tabindex%3D1+onfocus+%3D+alert%28document.cookie%29+%3E#x
+```
+
+就可以触发payload了
+
+然后把漏洞利用服务器的body更换一下：
+
+```html
+<script>
+location = 'https://0a390059042c14d0803d6cbd002a0032.web-security-academy.net/?search=%3Cflag+id%3Dx+tabindex%3D1+onfocus+%3D+alert%28document.cookie%29+%3E#x'
+</script>
+```
+
+然后点 Deliver exploit to victim 发给受害者就可以了
+
+2026_12_28_8
+
+## 例 7：带事件处理程序和属性被阻止的反射 XSS
+
+该题禁用了所有 on* 开头的属性，同时对标签做了拦截。目标是让我们在 HTML 里注入一个可点击的元素，并诱导管理员去点击它。payload 里的 Click me 只是点击区的显示文字，叫什么都行，只要看得见、点得中。
+
+用字典爆破探测后，`<svg>`、`<a>`、`<animate>`、`<image>`、`<title>` 这几个标签能通过过滤。注意这只是字典探到的可存活集合，不等于完整白名单；而且状态码 200 只说明没被 WAF 拦，标签是否真的留在页面里还要看回显。
+
+2026_12_28_9
+
+继续测试发现 href= 这个属性同样会被 WAF 拦截（所有 on* 事件属性和 href 属性都被剥掉）。
+
+`<svg>` 是 HTML 里内联 SVG 矢量图形的容器元素，它的常规用法是这样的：
+
+```html
+<svg width="100" height="100">
+  <circle cx="50" cy="50" r="30" fill="#000000" />
+</svg>
+```
+
+效果是这样的：
+
+2026_12_28_10
+
+HTML 解析器读到 `<svg>` 时会从 HTML 解析模式切换到 foreign content 模式，其子树按 SVG 命名空间解析，所以 `<svg>` 内部还能嵌入 `<a>`、`<animate>`、`<text>` 这些 SVG 元素。`<a>` 是锚元素，它有一个 href 属性：
+
+正常用法是这样的：
+
+```html
+<a href="https://www.baidu.com">baidu</a>
+```
+
+点击 "baidu" 就会访问 @url:`https://www.baidu.com`
+
+2026_12_28_11
+
+但在该题中 href= 也在黑名单里，而 `<animate>` 可以使用。`<animate>` 的作用是按时间轴改变指定属性的值，所以可以用：
+
+```html
+<animate attributeName=href values=javascript:alert(1) />
+```
+
+意思是把父元素（这里是 `<a>`）的 href 属性值改成 javascript:alert(1)。
+
+这里的关键是过滤层看不到 href= 这个字符串：href 是 attributeName 的值，不是属性名，等浏览器渲染时属性才被写上去，过滤已经结束了。
+
+javascript: 是导航目标，必须有一次真实点击才会执行，所以还要加一个可见、可点击的文字区域：
+
+```html
+<text x="20" y="20">Click me</text>
+```
+
+所以 payload 就是：
+
+```html
+<svg><a><animate attributeName=href values=javascript:alert(1) /><text x="20" y="20">Click me</text></a></svg>
+```
+
+2026_12_28_12
+
+## 例 8：反射 XSS，允许一定的 SVG 标记
+
+该题仍然用 WAF 拦截了大部分标签，实测能通过的标签是 `<svg>`、`<animateTransform>`、`<image>`、`<title>`，属性方面，事件属性里只剩 onbegin 可用。本次 payload 只用到 `<svg>` 和 `<animateTransform>`。
+
+`<animateTransform>` 是 SVG 的变换动画元素，它支持 begin、onbegin 这些属性。begin 指定动画开始的时刻（相对 SVG 文档时间轴），写 begin="1s" 表示时间轴到 1 秒时动画开始；不写则默认 0s，页面渲染即开始。时间到达 begin 那一刻，动画启动并派发 beginEvent，也就是 onbegin 里的 JS 开始执行。
+
+所以构造简单 payload：
+
+```html
+<svg><animateTransform begin="1s" onbegin="alert(1)"></svg>
+```
+
+写成 `<svg><animateTransform onbegin="alert(1)"></svg>` 也可以
+
+2026_12_28_13
 

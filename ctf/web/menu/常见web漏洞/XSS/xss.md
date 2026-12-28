@@ -161,19 +161,19 @@ function handleResponse() {
 
 该题目要求我们在受害者的浏览器中调用print()函数，所以我们需要先测试哪些标签是WAF没有拦截的
 
-我们在@url:`https://portswigger.net/web-security/cross-site-scripting/cheat-sheet中获得标签的字典，然后用bp的爆破，测试哪些标签是200的`
+我们在 https://portswigger.net/web-security/cross-site-scripting/cheat-sheet 中获得标签的字典，然后用bp的爆破，测试哪些标签是200的
 
-2026_12_28_1
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_1.png)
 
 测试结果发现 `<body>` 放行（`<xss>` 是自定义标签，黑名单不含任意自定义名也放行，但自定义标签上的onresize不会触发，本题可用的载体只有body）
 
-2026_12_28_2
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_2.png)
 
 然后再获取事件属性的字典，测试哪些事件属性是不拦截的
 
 爆破完后发现普通属性（id、class、style等）大多也不拦截，但不执行JS；事件属性里只有onresize放行，该属性在视口（窗口或iframe）尺寸发生改变的时候会触发，body上的onresize等价于window.onresize
 
-2026_12_28_3
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_3.png)
 
 我们可以测试一下，我们输入一下payload：
 
@@ -181,11 +181,11 @@ function handleResponse() {
 <body onresize = print()>
 ```
 
-2026_12_28_4
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_4.png)
 
 然后我们手动改变窗口的大小就触发print()了
 
-2026_12_28_5
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_5.png)
 
 那接下来就要把题目提供的漏洞利用服务器的body替换成我们的payload，payload的思路是在我们的漏洞利用服务器中用 `<iframe>` 嵌入一个url，这个url的内容是刚刚那个修改窗口大小就能触发payload的那个url。然后在 `<iframe>` 中用onload=this.style.width='100px' 自动调整这个视窗的大小来触发onresize，然后在受害者的浏览器中触发了print()了
 
@@ -197,11 +197,11 @@ function handleResponse() {
 
 然后点击发给受害者就可以了，受害者会点击我们的url，然后自动触发其中的payload
 
-2026_12_28_6
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_6.png)
 
 我们的搜索内容被原样回显进 `<h1>` 的文本节点，且没有做 HTML 编码，所以 `<body onresize = print()>` 会被浏览器当成起始标签解析。由于页面里已经有一个 body，解析器不会新建元素，而是把这个标签上的 onresize 属性合并到已有的 body 上；body 的 onresize 等价于 window.onresize。
 
-2026_12_28_7
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_7.png)
 
 此时处理器只是挂上，还没执行；要等文档视口大小发生变化时才会调用 print()（我们手动或者onload自动调整大小）
 
@@ -237,7 +237,7 @@ location = 'https://0a390059042c14d0803d6cbd002a0032.web-security-academy.net/?s
 
 然后点 Deliver exploit to victim 发给受害者就可以了
 
-2026_12_28_8
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_8.png)
 
 ## 例 7：带事件处理程序和属性被阻止的反射 XSS
 
@@ -245,7 +245,7 @@ location = 'https://0a390059042c14d0803d6cbd002a0032.web-security-academy.net/?s
 
 用字典爆破探测后，`<svg>`、`<a>`、`<animate>`、`<image>`、`<title>` 这几个标签能通过过滤。注意这只是字典探到的可存活集合，不等于完整白名单；而且状态码 200 只说明没被 WAF 拦，标签是否真的留在页面里还要看回显。
 
-2026_12_28_9
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_9.png)
 
 继续测试发现 href= 这个属性同样会被 WAF 拦截（所有 on* 事件属性和 href 属性都被剥掉）。
 
@@ -259,7 +259,7 @@ location = 'https://0a390059042c14d0803d6cbd002a0032.web-security-academy.net/?s
 
 效果是这样的：
 
-2026_12_28_10
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_10.png)
 
 HTML 解析器读到 `<svg>` 时会从 HTML 解析模式切换到 foreign content 模式，其子树按 SVG 命名空间解析，所以 `<svg>` 内部还能嵌入 `<a>`、`<animate>`、`<text>` 这些 SVG 元素。`<a>` 是锚元素，它有一个 href 属性：
 
@@ -269,9 +269,9 @@ HTML 解析器读到 `<svg>` 时会从 HTML 解析模式切换到 foreign conten
 <a href="https://www.baidu.com">baidu</a>
 ```
 
-点击 "baidu" 就会访问 @url:`https://www.baidu.com`
+点击 "baidu" 就会访问 `https://www.baidu.com`
 
-2026_12_28_11
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_11.png)
 
 但在该题中 href= 也在黑名单里，而 `<animate>` 可以使用。`<animate>` 的作用是按时间轴改变指定属性的值，所以可以用：
 
@@ -295,7 +295,7 @@ javascript: 是导航目标，必须有一次真实点击才会执行，所以�
 <svg><a><animate attributeName=href values=javascript:alert(1) /><text x="20" y="20">Click me</text></a></svg>
 ```
 
-2026_12_28_12
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_12.png)
 
 ## 例 8：反射 XSS，允许一定的 SVG 标记
 

@@ -313,3 +313,289 @@ javascript: 是导航目标，必须有一次真实点击才会执行，所以�
 
 ![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_28_13.png)
 
+
+## HTML 标签属性中的 XSS
+
+当 XSS 上下文落在 HTML 标签的属性值里时，有时你可以终止属性值、关闭标签，再插入一个新标签，例如：
+
+```html
+"><script>alert(document.domain)</script>
+```
+
+更常见的情况是尖括号被过滤或编码，输入无法脱离所在的标签。但只要你能终止属性值，通常就能再加一个新属性，构造出会执行脚本的上下文，比如事件处理程序，例如：
+
+```html
+" autofocus onfocus=alert(document.domain) x="
+```
+
+这条 payload 的效果是：引号提前结束原来的属性值；`autofocus` 让元素自动获得焦点，不需要用户交互；`onfocus` 在获得焦点时执行 JavaScript；最后的 `x="` 补一个属性名把引号配平，让剩余标记恢复正常。
+
+一句话记忆：引号逃出属性 -> `autofocus` 自动聚焦 -> `onfocus` 触发 JS -> `x="` 收尾配平。
+
+
+## 例9：反射型 XSS，注入点在属性中（尖括号被 HTML 编码）
+
+该题目让我们利用 XSS 执行 `alert()`，但它把 `<xxx>` 标签的尖括号全部转义了，常规的 XSS 在这里不管用。不过观察上下文可以发现，我们输入的内容会明文注入 `<input>` 标签里。
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_1.png)
+
+可以尝试注入新的属性：用 `"` 把 `value` 属性闭合，然后加 `autofocus`（让页面自动聚焦到输入框），再加 `onfocus`（聚焦时自动触发）。
+
+所以 payload 就是：`" autofocus onfocus="alert(1)`
+
+注入后长这样：
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_2.png)
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_3.png)
+
+另一种可行的 payload 是 `" onmouseover="alert(1)`（要把鼠标移到输入框上才触发，属于有交互的解法）。
+
+
+## URL 属性中的 XSS（javascript: 伪协议）
+
+有时 XSS 上下文位于某个 HTML 标签的属性值里，而这个属性本身就能承载脚本。这种情况下不需要结束属性值，也能执行 JavaScript。
+
+例如，当输入落在 `<a>` 标签的 `href` 属性中时，可以用 `javascript:` 伪协议来执行脚本：
+
+```html
+<a href="javascript:alert(document.domain)">
+```
+
+`javascript:` 告诉浏览器：后面不是地址，而是要执行的脚本。所以这里既不用拿引号逃出属性，也不用挂事件属性。
+
+
+## 例10：存储型 XSS，注入点在 `<a>` 标签的 href 属性里，其中双引号会被 HTML 编码
+
+该题是有一个给博客评论的功能，然后有一个填 url 的功能，填了 url 后，评论区的头像旁就会有个按钮，点击就跳转至指定的 url。
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_4.png)
+
+然后观察源码，发现是直接使用了 `<a>` 引入外部 url，里面的 href 属性值是可控的。
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_5.png)
+
+那我们把 url 改成 `javascript:alert(document.domain)`，点击这条链接就会弹出弹窗。
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_6.png)
+
+
+## accesskey
+
+有时，网站虽然编码了尖括号，但仍然允许你注入属性。这类注入甚至可以发生在不会自动触发事件的标签中，比如 canonical 标签。这种情况可以借助 Chrome 的 accesskey（访问键）加用户交互来利用。
+
+accesskey 用来给某个元素定义键盘快捷键：accesskey 属性指定一个字母，当它和其他键（各平台不同）组合按下时，就会触发该元素的事件。
+
+下一个实验里，你可以尝试用访问键去利用一个 canonical 标签。
+
+隐藏输入框里的 XSS，可以用 PortSwigger Research 发明的一种技术来利用。
+
+
+## 例11：规范链接标签中的反射 XSS
+
+该题没有搜索框，博客评论区中 `<>` 会被转义，url 也不能换成 `javascript:alert(1)`，前后端都会校验是否是合法的 url。但观察源码后发现 `<head>` 中的那个 `<link>` 里有 `rel=canonical` 属性，它的 href 值是我们可控的，我们需要把 payload 注入到其中的 href 里。
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_7.png)
+
+但是它在 head 中，本身不渲染，所以需要用 `accesskey` 设置一个快捷键，当这个快捷键触发时就会触发 `onclick` 属性。
+
+所以 payload 是这样的：`?'accesskey='x'onclick='alert(1)`
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_8.png)
+
+然后按下 `Alt+Shift+X` 就出现弹窗了。
+
+
+## 将 XSS 转为 JavaScript
+
+当 XSS 上下文落在响应里已有的 JavaScript 代码中时，会遇到多种情况，需要不同的技术才能利用。
+
+### 一、终止已有脚本
+
+最简单的情况：直接关闭包含这段 JS 的 `<script>` 标签，再引入新的 HTML 标签来触发 JS 执行。
+
+比如 XSS 上下文是这样的：
+
+```html
+<script>
+...
+var input = 'controllable data here';
+...
+</script>
+```
+
+就可以用下面这条 payload 跳出原有 JS，执行自己的代码：
+
+```html
+</script><img src=1 onerror=alert(document.domain)>
+```
+
+为什么可行：浏览器先做 HTML 解析，识别页面元素（包括 `<script>` 块），之后才做 JavaScript 解析，去理解和执行嵌入的脚本。上面这条 payload 把原脚本弄坏了、字符串没有闭合，但并不妨碍后面的脚本照常解析和执行。
+
+
+## 例12：反射到 JavaScript 字符串中（单引号和反斜杠被转义）
+
+该题目让我们在搜索框中利用 XSS 来执行 `alert(1)`。
+
+观察源码发现，我们搜索一个内容（例如：TEST），会先通过 GET 传到后端，然后后端将我们搜索的内容拼进 JS 中（`searchTerms = 'TEST'`），再通过响应传给前端；前端收到响应后执行这段脚本，其中的 `document.write` 会把 `<img src="/resources/images/tracker.gif?searchTerms=TEST">` 写进页面，浏览器于是又向后端发送一个请求去加载这张图片——这只是个打点用的统计图，只上报搜索词，真正查叫 TEST 的博客在第一次请求里后端就已经完成了。
+
+源码中的脚本语句长这样：
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_9.png)
+
+一开始的解题思路是用 `'` 把 `<img src="/resources/images/tracker.gif?searchTerms=TEST">` 闭合，再用 `onload` 触发 `alert()`，也就是想把它构造成：
+
+```html
+<img src="/resources/images/tracker.gif?searchTerms=TEST" onload="alert(1)">
+```
+
+但是 `'` 被转义了，而 `"` 又会被 `encodeURIComponent` 转成 URL 编码，所以这里不能作为注入点。
+
+所以就考虑把 `var searchTerms = 'TEST'` 这行作为注入点，因为 `TEST` 的位置是我们可控的。思路是用 `</script>` 把脚本闭合，再用 `<script>alert(1)</script>` 执行，最后再补一个 `<script>` 把后面残留的代码包住。
+
+所以 payload 就是 `</script><script>alert(1)</script><script>`
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_10.png)
+
+
+## 从 JavaScript 字符串中跳出
+
+如果 XSS 上下文位于引号字符串字面量内，通常可以跳出字符串，直接执行 JavaScript。关键是必须修复 XSS 上下文后面的脚本，因为那里只要出现语法错误，整个脚本就不会执行。
+
+几种常用的跳出字符串字面量的方法：
+
+```js
+'-alert(document.domain)-'
+';alert(document.domain)//
+```
+
+
+## 例13：反射到 JavaScript 字符串中（尖括号被 HTML 编码）
+
+该题还是让我们利用 XSS 来触发 `alert()`，但是 `<>` 被转义了，没法用标签；而 `'` 没被转义，可以用 `'` 把它闭合，然后 `;` 结束语句，注入 `alert(1)`，再用 `//` 把后面的内容注释掉。
+
+所以 payload 是：`';alert(1)//`
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_11.png)
+
+
+## 反斜杠转义
+
+有些程序为了防止你的输入跳出 JavaScript 字符串，会在每个单引号前面加一个反斜杠，把 `'` 变成 `\'` 达到转义的效果。
+
+在 JavaScript 里，一个字符前面加了反斜杠，这个字符就按普通字符处理：`'` 本来是“字符串结束”，`\'` 就只是一个引号字符，不结束字符串了。用这招确实能挡住直接用 `'` 跳出。
+
+但这类防护常犯一个错：忘了处理反斜杠自己。
+
+因为反斜杠也是能被转义的：`\\` 在 JavaScript 里表示“一个真正的反斜杠”。所以只要输入里带一个 `\`，程序又不去管它，它就会和程序加的那个反斜杠配成一对，互相抵消掉，后面的引号又恢复成“字符串结束”了。
+
+举例：输入 `\';alert(1)//`，程序把 `'` 前加 `\` 后变成 `\\';alert(1)//`，其中 `\\` 等于一个反斜杠，`'` 照样结束了字符串，后面的 `alert(1)` 就执行了。
+
+一句话：光转义引号、不转义反斜杠，等于没防——攻击者用自带的反斜杠把程序加的反斜杠中和掉。
+
+例如，假设输入：
+
+```
+';alert(document.domain)//
+```
+
+转换为：
+
+```
+\';alert(document.domain)//
+```
+
+你现在可以自带一个反斜杠：
+
+```
+\';alert(document.domain)//
+```
+
+它被转换为：
+
+```
+\\';alert(document.domain)//
+```
+
+这里，第一个反斜杠意味着第二个反斜杠是字面解读的，而不是特殊字符。这意味着该引号现在被解释为字符串终止符，因此攻击成功。
+
+
+## 例14：反射到 JavaScript 字符串中（尖括号和双引号被 HTML 编码，单引号被转义）
+
+这题还是让我们利用 XSS 触发 `alert()`，`<>` 和 `"` 都被 HTML 编码了，`'` 也被加了反斜杠转义，所以我们在 payload 里再自带一个 `\`，让原本转义 `'` 的那个 `\` 被我们的 `\` 转义掉。
+
+所以 payload 就是：`\';alert(1)//`
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_12.png)
+
+
+## throw 与异常处理程序
+
+有些网站会限制可用的字符，让 XSS 更难利用。这种限制可能来自网站自身，也可能来自部署在网站前面的 WAF；WAF 会在请求到达网站前将其拦下。遇到这种情况，可以试试其他调用函数的方式，以绕过这些限制。
+
+其中一种方法是结合 `throw` 语句和异常处理程序：这样不用括号也能给函数传参。
+
+```js
+onerror=alert;throw 1
+```
+
+这段代码把 `alert` 函数赋给全局异常处理程序，`throw` 语句再把 `1` 传给它。最终结果是：`alert` 被调用，参数是 `1`。
+
+调用无括号函数还有其他多种方式。
+
+下一个实验中的网站会过滤某些字符；要解决它，你需要用到类似的方法。
+
+
+## 例15：JavaScript URL 中的反射型 XSS（部分字符被过滤）
+
+该题要求用 XSS 调用 `alert`，且消息里要包含 `1337`。在搜索框、博客评论处都没找到注入点，`<>` 被转义，试 `'` 和 `"` 也没反应。
+
+后来看源码，发现还有一处参数可控。点开一篇博客时 URL 是：
+
+```
+<https://0ac3002f04d0c70e823e07e4003f0036.web-security-academy.net/post?postId=3>
+```
+
+源码里有个按钮：
+
+```html
+<a href="javascript:fetch('/analytics', {method:'post',body:'/post%3fpostId%3d3'}).finally(_ => window.location = '/')">Back to Blog</a>
+```
+
+URL 解码后：
+
+```html
+<a href="javascript:fetch('/analytics', {method:'post',body:'/post?postId=3'}).finally(_ => window.location = '/')">Back to Blog</a>
+```
+
+这是返回首页的按钮。它把整个查询串拼进了 `body` 这个字符串里，所以在 `postId=3` 后面追加的 `&参数` 都算我们的输入。一开始的思路是用引号闭合，再注入 `alert(1)`，最后用 `//` 把后面的内容注释掉。
+
+所以一开始的 payload 是：`3'})alert(1)//`
+
+提交后提示 id 不合法，于是改成：`3&'})alert(1)//`
+
+结果发现空格被转成了 `+`，`)` 也被过滤了。
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_13.png)
+
+于是改用不带 `()` 的 payload，用 `/**/` 代替空格。思路是：先用 `3&'}` 闭合前面的字符串和对象；再想用 `throw` 来达到“无括号调用 alert”的效果——但 `fetch` 的参数位置只能放表达式，而 `throw` 是语句，所以得把 `throw` 包进函数体里；又因为 `()` 被过滤，零参数的 `()=>{}` 写不出来，只能用单参数的 `x=>{}`。构造出来的函数就是 `x=x=>{throw/**/onerror=alert,1337}`。函数执行时把 `1337` 抛出去，触发 `window.onerror`，而 `onerror` 已经被我们在同一句里换成了 `alert`，所以最终变成了 `alert(1337)`。
+
+函数好了，接下来的问题是调用它，而 `x()` 的括号同样被过滤。所以用类似的方法绕过：`toString=x,window+''`。`window` 是对象，和字符串相加会被强制转成字符串（结果是 `"[object Window]"`），这个类型转换会调用 `window.toString`，而它被我们换成了 `x`，所以最终就是调用了 `x()`。
+
+最后再补一个 `{x:'` 把残留的 `'}` 接上，语句就闭合了。
+
+所以 payload 是：
+
+```
+3&'},x=x=>{throw/**/onerror=alert,1337},toString=x,window%2B%27%27,{x:%27
+```
+
+（提交后要点击 **Back to Blog** 按钮才会触发）
+
+需要注意的点：`toString` 的 **S** 要大写；`+` 要写成 `%2B`，不然会被当成空格；`=>` 写成 `%3E`、`'` 写成 `%27` 更稳；弹出 `1337` 才算过。
+
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_14.png)
+
+
+
+

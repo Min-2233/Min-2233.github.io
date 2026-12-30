@@ -597,5 +597,119 @@ URL 解码后：
 ![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_29_14.png)
 
 
+## 利用 HTML 编码
+
+### 一、适用场景
+
+当 XSS 上下文是某个带引号标签属性中的某个现有 JavaScript（例如事件处理程序）时，可以使用 HTML 编码来绕过某些输入过滤器。
+
+### 二、原理
+
+浏览器解析完响应中的 HTML 标签和属性后，会在进一步处理标签属性值之前，先对其进行 HTML 解码。
+
+因此，如果服务器端应用程序阻止或净化了成功 XSS 漏洞所需的某些字符，你通常可以通过对这些字符进行 HTML 编码，来绕过输入验证。
+
+### 三、示例
+
+XSS 上下文：
+
+```html
+<a href="#" onclick="... var input='controllable data here'; ...">
+```
+
+应用程序会阻止或转义单引号字符时，可用以下负载跳出 JavaScript 字符串、执行你自己的脚本：
+
+```
+&apos;-alert(document.domain)-&apos;
+```
+
+### 四、为什么生效
+
+该序列是一个表示撇号或单引号的 HTML 实体。由于浏览器在解释 JavaScript 之前先用 HTML 解码该属性的值，这些实体被解码为引号，引号成为字符串分隔符，因此攻击成功。
+
+---
+
+## 例16：将 XSS 存储到 onclick 事件中：尖括号和双引号被 HTML 编码，单引号和反斜杠被转义。
+
+这题的 `<>` 被 HTML 编码，所以就要找属性注入点。
+
+在
+
+```html
+<a id="author" href="@url:`http://test`" onclick="var tracker={track(){}};tracker.track('@url:`http://test`');">test</a>
+```
+
+中发现 `tracker.track('@url:`http://test`')` 这里的 ``@url:`http://test`  是我们可控的。
+
+所以只要将它闭合，就会变成：
+
+```js
+tracker.track('@url:`http://test`'-alert(1)-'');
+```
+
+然后点击触发就能执行 `alert(1)`。
+
+但是 `'` 被转义了，所以可以使用 HTML 的实体去绕过。
+
+所以 payload 是这样的：
+
+```
+&apos;-alert(1)-&apos;
+```
+
+用 `-` 是因为需要一个运算符把它连成合法的表达式，用 `+` 一样可以。
+
+2026_12_30_1
+
+---
+
+## JavaScript 模板中的 XSS 字面量
+
+模板字面量（template literal）是允许嵌入 JavaScript 表达式的字符串。嵌入的表达式会被求值，通常再与周围的文本拼接起来。
+
+模板字面量用反引号  `  包起来，而不是普通引号；嵌入表达式用 `${...}` 语法标识。
+
+例如，下面的脚本会打印一条包含用户显示名称的欢迎消息：
+
+```js
+document.getElementById('message').innerText = `Welcome, ${user.displayName}.`;
+```
+
+当 XSS 上下文位于 JavaScript 模板字面量中时，不需要终止这个字面量。你只需用 `${...}` 语法嵌入一个 JavaScript 表达式，该表达式在处理这个字面量时就会被执行。
+
+例如，如果 XSS 上下文如下：
+
+```html
+<script>
+...
+var input = `controllable data here`;
+...
+</script>
+```
+
+那么可以使用以下负载，在不终止模板字面量的情况下执行 JavaScript：
+
+```
+${alert(document.domain)}
+```
+
+---
+
+## 例17：将 XSS 反射到带有尖括号、单引号、双引号、反斜杠和反勾的模板中，Unicode 跳脱
+
+这题还是让我们触发 `alert()`，在搜索框中搜索 `TEST`，发现我们搜索的值被填入了一段 js 脚本中，且被反引号包裹了。
+
+2026_12_30_2
+
+因为他被反引号包裹了，所以可以使用 js 的模板嵌入 `alert(1)`。
+
+所以 payload 就是：
+
+```
+${alert(1)}
+```
+
+2026_12_30_3
+
 
 

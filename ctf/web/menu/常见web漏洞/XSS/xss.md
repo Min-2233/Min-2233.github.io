@@ -659,7 +659,7 @@ tracker.track('@url:`http://test`'-alert(1)-'');
 
 用 `-` 是因为需要一个运算符把它连成合法的表达式，用 `+` 一样可以。
 
-2026_12_30_1
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_30_1.png)
 
 ---
 
@@ -699,7 +699,7 @@ ${alert(document.domain)}
 
 这题还是让我们触发 `alert()`，在搜索框中搜索 `TEST`，发现我们搜索的值被填入了一段 js 脚本中，且被反引号包裹了。
 
-2026_12_30_2
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_30_2.png)
 
 因为他被反引号包裹了，所以可以使用 js 的模板嵌入 `alert(1)`。
 
@@ -709,7 +709,7 @@ ${alert(document.domain)}
 ${alert(1)}
 ```
 
-2026_12_30_3
+![2026_12_16_2.png](https://testingcf.jsdelivr.net/gh/Min-2233/min-2233-imag@main/2026_12_30_3.png)
 
 
 
